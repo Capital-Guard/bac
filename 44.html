@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baccarat 4x4 Tracker · +1 / −1</title>
+<style>
+:root{
+  --ink:#16244a;
+  --red:#e03131;
+  --red-d:#c92a2a;
+  --blue:#3b5bdb;
+  --blue-d:#2f49b5;
+  --green:#2f9e44;
+  --green-b:#37b24d;
+  --gray:#868e96;
+  --gray-d:#5c636a;
+  --page:#dfe6f3;
+  --card-border:#e2e8f5;
+  --soft:#f4f7fc;
+  --yellow:#f7c948;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Segoe UI',Roboto,system-ui,-apple-system,sans-serif;
+  background:var(--page);
+  color:var(--ink);
+  padding:22px 14px 50px;
+  min-height:100vh;
+}
+.app{
+  max-width:920px;margin:0 auto;
+  background:#fff;
+  border:5px solid var(--ink);
+  border-radius:22px;
+  padding:14px;
+  display:flex;flex-direction:column;gap:14px;
+  box-shadow:0 18px 40px rgba(22,36,74,.22);
+}
+.panel{
+  background:#fff;
+  border:2px solid var(--card-border);
+  border-radius:16px;
+  padding:16px;
+}
+
+/* board */
+.board-panel{background:var(--soft);overflow-x:auto}
+.board{display:flex;gap:5px;min-height:182px}
+.bcol{display:flex;flex-direction:column;gap:5px}
+.cell{
+  width:40px;height:40px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:19px;color:#fff;position:relative;
+  box-shadow:0 1px 2px rgba(0,0,0,.12);
+}
+.cell.B{background:var(--red)}
+.cell.P{background:var(--blue)}
+.cell.empty{background:#fff;border:1.5px solid #d7e0f1;box-shadow:none}
+.cell.active{border:3px solid var(--yellow);box-shadow:0 0 0 2px rgba(247,201,72,.35)}
+.cell .tick{position:absolute;bottom:1px;right:3px;font-size:11px;font-weight:900;opacity:.95}
+
+/* next bets */
+.next-title{text-align:center;font-size:21px;font-weight:800;margin-bottom:12px}
+.next-chips{display:flex;justify-content:center;gap:12px;margin-bottom:14px}
+.nchip{
+  width:48px;height:48px;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:22px;color:#fff;
+}
+.nchip.B{background:var(--red)}
+.nchip.P{background:var(--blue)}
+.nchip.dim{opacity:.4}
+.nchip.now{background:var(--green-b);box-shadow:0 0 0 3px rgba(55,178,77,.3)}
+.betbar{
+  text-align:center;color:#fff;font-weight:800;font-size:23px;
+  padding:15px;border-radius:12px;background:var(--blue);
+}
+.betbar.banker{background:var(--red)}
+.betbar.idle{background:var(--gray)}
+.subline{text-align:center;color:var(--gray-d);font-size:14px;margin-top:9px}
+
+/* stat grids */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:#fff;border:2px solid var(--card-border);border-radius:14px;padding:14px 10px;text-align:center}
+.stat .lab{font-size:13px;font-weight:700;letter-spacing:.4px;color:var(--gray-d);text-transform:none}
+.stat .val{font-size:27px;font-weight:800;margin-top:4px}
+.stat .sub{font-size:12px;font-weight:700;color:var(--gray-d);margin-top:2px}
+.stat.pl .lab{color:var(--green)}
+.stat .val.pos{color:var(--green)}
+.stat .val.neg{color:var(--red)}
+
+/* dots */
+.dots-panel{padding:12px}
+.dots{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;min-height:14px}
+.dot{width:13px;height:13px;border-radius:50%}
+.dot.W{background:var(--green-b)}
+.dot.L{background:var(--red)}
+
+/* controls */
+.controls{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;justify-content:center}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;font-weight:700;color:var(--gray-d)}
+.field input{
+  font-family:inherit;font-size:20px;font-weight:700;
+  width:120px;padding:9px 12px;border:2px solid var(--card-border);
+  border-radius:10px;color:var(--ink);text-align:center;
+}
+button{
+  font-family:inherit;cursor:pointer;color:#fff;font-weight:800;font-size:20px;
+  border:none;border-radius:12px;padding:13px 26px;transition:.12s;
+}
+button:active{transform:translateY(1px)}
+.b-bank{background:var(--red)}.b-bank:hover{background:var(--red-d)}
+.b-play{background:var(--blue)}.b-play:hover{background:var(--blue-d)}
+.b-undo{background:var(--gray);font-size:17px;padding:13px 18px}
+.b-reset{background:var(--green-b);font-size:17px;padding:13px 18px}
+.foot{text-align:center;color:var(--gray-d);font-size:12.5px;margin-top:4px}
+
+/* session stats */
+.stats-panel summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stats-panel summary::-webkit-details-marker{display:none}
+.sec-title{font-size:19px;font-weight:800}
+.sec-title .muted{font-size:13px;font-weight:700;color:var(--gray-d)}
+.sec-title .caret{display:inline-block;transition:.15s;margin-right:6px;font-size:14px}
+.stats-panel[open] .caret{transform:rotate(90deg)}
+.sec-actions{display:flex;gap:8px}
+.b-small{font-size:13px;padding:8px 13px;border-radius:9px;background:var(--ink)}
+.b-small.ghost{background:#fff;color:var(--red);border:2px solid #f3c4c4}
+.stats-body{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.grid4.mini .stat{padding:10px 6px}
+.grid4.mini .stat .val{font-size:21px}
+.tbl-title{font-size:14px;font-weight:800;margin:4px 0 2px}
+.atbl{width:100%;border-collapse:collapse;font-size:15px}
+.atbl th{font-size:12px;font-weight:800;color:var(--gray-d);text-align:right;padding:6px 8px;border-bottom:2px solid var(--card-border)}
+.atbl th:first-child,.atbl td:first-child{text-align:left}
+.atbl td{padding:7px 8px;text-align:right;border-bottom:1px solid #eef2f9;font-weight:700;font-variant-numeric:tabular-nums}
+.atbl td.barcell{width:30%;text-align:left}
+.bar{height:12px;border-radius:6px;background:var(--blue)}
+.atbl tr.sum td{background:var(--soft);border-top:2px solid var(--card-border);font-weight:800}
+.atbl td.now{color:var(--green)}
+.note{text-align:center;color:var(--gray-d);font-size:13.5px}
+@media (max-width:640px){.atbl .barcell{display:none}.atbl{font-size:14px}.atbl th,.atbl td{padding:6px 5px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="panel board-panel"><div class="board" id="board"></div></div>
+
+  <div class="panel">
+    <div class="next-title">Next 4 Bets</div>
+    <div class="next-chips" id="nextChips"></div>
+    <div class="betbar" id="betbar">Bet Now: —</div>
+    <div class="subline" id="subline"></div>
+  </div>
+
+  <div class="grid4">
+    <div class="stat"><div class="lab">Shoe Wins</div><div class="val" id="wins">0</div></div>
+    <div class="stat"><div class="lab">Shoe Losses</div><div class="val" id="losses">0</div></div>
+    <div class="stat"><div class="lab">Shoe Hands</div><div class="val" id="hands">0</div></div>
+    <div class="stat pl"><div class="lab">Shoe P/L</div><div class="val" id="pnl">0.00</div></div>
+  </div>
+
+  <div class="panel dots-panel"><div class="dots" id="dots"></div></div>
+
+  <div class="grid3">
+    <div class="stat"><div class="lab">Current Bet</div><div class="val" id="curbet">1.00</div></div>
+    <div class="stat"><div class="lab">Bankroll</div><div class="val" id="bankroll">1000.00</div></div>
+    <div class="stat"><div class="lab">Unit Level</div><div class="val" id="unitlvl">1 u</div></div>
+  </div>
+
+  <div class="panel controls">
+    <div class="field"><label>Base Bet</label><input id="base" type="number" min="0.01" step="0.5" value="1" oninput="setBase(this.value)"></div>
+    <div class="field"><label>Start Bankroll</label><input id="start" type="number" step="50" value="1000" oninput="setStart(this.value)"></div>
+    <button class="b-bank" onclick="add('B')">Banker</button>
+    <button class="b-play" onclick="add('P')">Player</button>
+    <button class="b-undo" onclick="undo()">Undo</button>
+    <button class="b-reset" onclick="newShoe()">New Shoe</button>
+  </div>
+
+  <details class="panel stats-panel" id="statsPanel" open>
+    <summary>
+      <div class="sec-title"><span class="caret">▶</span>Session Stats <span class="muted">· kept across shoes</span></div>
+      <div class="sec-actions">
+        <button class="b-small" onclick="event.preventDefault();exportCSV()">Export CSV</button>
+        <button class="b-small ghost" onclick="event.preventDefault();clearStats()">Clear Stats</button>
+      </div>
+    </summary>
+    <div class="stats-body">
+      <div class="grid4 mini">
+        <div class="stat"><div class="lab">Shoes</div><div class="val" id="sShoes">1</div></div>
+        <div class="stat"><div class="lab">Bets (W–L)</div><div class="val" id="sBets">0</div><div class="sub" id="sWL">0–0</div></div>
+        <div class="stat"><div class="lab">Win %</div><div class="val" id="sWinPct">—</div></div>
+        <div class="stat"><div class="lab">Net Units</div><div class="val" id="sNet">0 u</div><div class="sub" id="sNetMoney">0.00</div></div>
+        <div class="stat"><div class="lab">Max Losses in a Row</div><div class="val" id="sMaxL">0</div></div>
+        <div class="stat"><div class="lab">Max Wins in a Row</div><div class="val" id="sMaxW">0</div></div>
+        <div class="stat"><div class="lab">Max Unit Level</div><div class="val" id="sMaxLvl">0 u</div></div>
+        <div class="stat"><div class="lab">Max Drawdown</div><div class="val" id="sDD">0 u</div><div class="sub" id="sDDMoney">0.00</div></div>
+      </div>
+
+      <div>
+        <div class="tbl-title">Win on attempt <span class="muted" style="font-weight:700;color:var(--gray-d);font-size:12.5px">— which bet since the last win landed it</span></div>
+        <table class="atbl">
+          <thead><tr><th>Win on</th><th>Wins</th><th class="barcell"></th><th>%</th><th>Cum %</th><th>Max in a row</th><th>Now in a row</th></tr></thead>
+          <tbody id="attBody"></tbody>
+        </table>
+      </div>
+      <div class="note" id="openRun"></div>
+    </div>
+  </details>
+
+  <div class="foot">Even-money payouts (no commission). Win/loss derived from matching the pattern. Ties push. Money: +1 unit after a loss, −1 unit after a win (min 1 unit). Stats, P/L and unit level carry across shoes and are saved in this browser.</div>
+</div>
+
+<script>
+const KEY='baccarat4x4_pm1_v1';
+let shoes=[];      // finished shoes (raw 'B'/'P' inputs) — kept for stats
+let inputs=[];     // current shoe
+let base=1;
+let startBank=1000;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({shoes,inputs,base,startBank}));}catch(e){}}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(d&&typeof d==='object'){
+      if(Array.isArray(d.shoes))shoes=d.shoes.filter(Array.isArray);
+      if(Array.isArray(d.inputs))inputs=d.inputs;
+      if(+d.base>0)base=+d.base;
+      if(isFinite(+d.startBank))startBank=+d.startBank;
+    }
+  }catch(e){}
+  document.getElementById('base').value=base;
+  document.getElementById('start').value=startBank;
+}
+
+function setBase(v){const n=parseFloat(v);base=(isNaN(n)||n<=0)?1:n;render();}
+function setStart(v){const n=parseFloat(v);startBank=isNaN(n)?0:n;render();}
+function add(x){inputs.push(x);render();}
+function undo(){
+  if(inputs.length)inputs.pop();
+  else if(shoes.length)inputs=shoes.pop();   // empty board → step back into the previous shoe
+  render();
+}
+function newShoe(){
+  if(!inputs.length)return;
+  if(confirm('Start a new shoe? The board clears — stats, P/L and unit level carry over.')){shoes.push(inputs);inputs=[];render();}
+}
+function clearStats(){
+  if(confirm('Clear ALL stats, every logged shoe and the current board? This cannot be undone.')){shoes=[];inputs=[];render();}
+}
+function fmt(n){return (Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function sgn(n){return n>0?'+':(n<0?'−':'');}
+function ord(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+
+// Replays every shoe in order. Board state is per shoe; the money progression
+// (unit level, open loss run) and all stats run continuously across shoes.
+function replay(){
+  let units=1,lossRun=0;
+  let netU=0,peakNet=0,maxDD=0,maxStake=0;
+  let totW=0,totL=0,wRun=0,lRun=0,maxWRun=0,maxLRun=0;
+  const attempts=[],seq=[],log=[];
+  let board=null;
+  const all=shoes.concat([inputs]);
+  all.forEach((shoe,si)=>{
+    const cols=[];let cur=[];let pattern=null;let won=false;
+    let sW=0,sL=0,sNet=0;
+    const closeCol=()=>{cols.push(cur);pattern=cur.map(o=>o.side);cur=[];won=false;};
+    for(const x of shoe){
+      if(x!=='B'&&x!=='P'){log.push([si+1,cols.length+1,'',x,'tie','','','','',netU]);continue;} // tie = push
+      if(pattern===null||won){                       // observe (first column) or free hand after a win
+        log.push([si+1,cols.length+1,cur.length+1,x,pattern===null?'observe':'free','','','','',netU]);
+        cur.push({side:x,win:false});
+        if(cur.length===4)closeCol();
+        continue;
+      }
+      const pos=cur.length,pred=pattern[pos],u=units,attempt=lossRun+1;
+      const isWin=(x===pred);
+      maxStake=Math.max(maxStake,u);
+      if(isWin){
+        totW++;sW++;netU+=u;sNet+=u;
+        attempts.push(attempt);
+        lossRun=0;units=Math.max(1,units-1);
+        wRun++;lRun=0;if(wRun>maxWRun)maxWRun=wRun;
+        won=true;
+      }else{
+        totL++;sL++;netU-=u;sNet-=u;
+        lossRun++;units++;
+        lRun++;wRun=0;if(lRun>maxLRun)maxLRun=lRun;
+      }
+      seq.push(isWin?'W':'L');
+      if(netU>peakNet)peakNet=netU;
+      if(peakNet-netU>maxDD)maxDD=peakNet-netU;
+      log.push([si+1,cols.length+1,pos+1,x,'bet',pred,isWin?'W':'L',attempt,u,netU]);
+      cur.push({side:x,win:isWin});
+      if(cur.length===4)closeCol();
+    }
+    if(si===all.length-1)board={cols,cur,pattern,won,sW,sL,sNet};
+  });
+  return Object.assign(board,{units,lossRun,netU,maxDD,maxStake,totW,totL,maxWRun,maxLRun,
+                              attempts,seq,log,shoeNo:all.length});
+}
+
+// Distribution of the attempt each win landed on + "same in a row" runs.
+function attemptStats(att){
+  let maxA=4;for(const v of att)if(v>maxA)maxA=v;
+  const rows=[];for(let a=1;a<=maxA;a++)rows.push({a,count:0,maxRun:0,run:0});
+  const four={count:0,maxRun:0,run:0};
+  let prev=0,run=0,fRun=0;
+  for(const v of att){
+    const r=rows[v-1];r.count++;
+    run=(v===prev)?run+1:1;if(run>r.maxRun)r.maxRun=run;prev=v;
+    if(v>=4){four.count++;fRun++;if(fRun>four.maxRun)four.maxRun=fRun;}else fRun=0;
+  }
+  if(att.length)rows[prev-1].run=run;
+  four.run=fRun;
+  return {rows,four,n:att.length};
+}
+
+function render(){
+  const st=replay();
+
+  // ---- board ----
+  const completed=st.cols.map(c=>c.slice());
+  const curIdx=completed.length;
+  const activePos=(st.pattern && !st.won)?st.cur.length:-1;
+  const curCol=[];for(let i=0;i<4;i++)curCol.push(st.cur[i]||null);
+  const show=[...completed,curCol];
+  const DISP=Math.max(18,show.length+1);
+  while(show.length<DISP)show.push([null,null,null,null]);
+  document.getElementById('board').innerHTML=show.map((col,ci)=>{
+    const cells=[];
+    for(let r=0;r<4;r++){
+      const o=col[r];
+      const act=(ci===curIdx&&r===activePos)?' active':'';
+      if(!o){cells.push(`<div class="cell empty${act}"></div>`);}
+      else{cells.push(`<div class="cell ${o.side}${act}">${o.side}${o.win?'<span class="tick">✓</span>':''}</div>`);}
+    }
+    return `<div class="bcol">${cells.join('')}</div>`;
+  }).join('');
+
+  // ---- next bets + bet bar ----
+  const nc=document.getElementById('nextChips');
+  const bar=document.getElementById('betbar');
+  const sub=document.getElementById('subline');
+  const stake=st.units*base;
+  if(st.pattern===null){
+    nc.innerHTML=[0,1,2,3].map(()=>`<div class="nchip dim" style="background:#cfd8ea">·</div>`).join('');
+    bar.className='betbar idle';bar.textContent='Observe — building first column';
+    sub.textContent=`Shoe ${st.shoeNo} — ${st.cur.length} / 4 logged`;
+  }else if(st.won){
+    nc.innerHTML=st.pattern.map(s=>`<div class="nchip ${s} dim">${s}</div>`).join('');
+    bar.className='betbar idle';bar.textContent='Free hand — column filling';
+    sub.textContent=`Shoe ${st.shoeNo}, column ${curIdx+1} — observe until 4 outcomes`;
+  }else{
+    const pos=st.cur.length;const pred=st.pattern[pos];
+    nc.innerHTML=st.pattern.map((s,i)=>`<div class="nchip ${i===pos?'now':s}">${s}</div>`).join('');
+    bar.className='betbar '+(pred==='B'?'banker':'');
+    bar.textContent=`Bet Now: ${pred} — ${fmt(stake)} (${st.units}u)`;
+    sub.textContent=`Shoe ${st.shoeNo}, column ${curIdx+1}, hand ${pos+1} of 4 — attempt ${st.lossRun+1} since last win`;
+  }
+
+  // ---- shoe stats ----
+  document.getElementById('wins').textContent=st.sW;
+  document.getElementById('losses').textContent=st.sL;
+  document.getElementById('hands').textContent=inputs.length;
+  const shoePL=st.sNet*base;
+  const pl=document.getElementById('pnl');
+  pl.textContent=(shoePL>=0?'':'-')+fmt(Math.abs(shoePL));
+  pl.className='val '+(shoePL>=0?'pos':'neg');
+
+  document.getElementById('curbet').textContent=fmt(stake);
+  document.getElementById('bankroll').textContent=fmt(startBank+st.netU*base);
+  document.getElementById('unitlvl').textContent=st.units+' u';
+
+  // ---- dots (last 18 bets, across shoes) ----
+  document.getElementById('dots').innerHTML=
+    st.seq.slice(-18).map(r=>`<div class="dot ${r}"></div>`).join('')
+    || '<span style="color:#aab2c5;font-size:13px">no bets resolved yet</span>';
+
+  // ---- session stats ----
+  const bets=st.totW+st.totL;
+  document.getElementById('sShoes').textContent=st.shoeNo;
+  document.getElementById('sBets').textContent=bets;
+  document.getElementById('sWL').textContent=`${st.totW}–${st.totL}`;
+  document.getElementById('sWinPct').textContent=bets?(st.totW/bets*100).toFixed(1)+'%':'—';
+  const sn=document.getElementById('sNet');
+  sn.textContent=sgn(st.netU)+Math.abs(st.netU)+' u';
+  sn.className='val '+(st.netU>0?'pos':(st.netU<0?'neg':''));
+  document.getElementById('sNetMoney').textContent=(st.netU<0?'-':'')+fmt(Math.abs(st.netU*base));
+  document.getElementById('sMaxL').textContent=st.maxLRun;
+  document.getElementById('sMaxW').textContent=st.maxWRun;
+  document.getElementById('sMaxLvl').textContent=st.maxStake+' u';
+  const dd=document.getElementById('sDD');
+  dd.textContent=(st.maxDD?'−':'')+st.maxDD+' u';
+  dd.className='val '+(st.maxDD?'neg':'');
+  document.getElementById('sDDMoney').textContent=(st.maxDD?'-':'')+fmt(st.maxDD*base);
+
+  const A=attemptStats(st.attempts);
+  const maxC=Math.max(1,...A.rows.map(r=>r.count),A.four.count);
+  const pct=c=>A.n?(c/A.n*100).toFixed(1)+'%':'—';
+  let cum=0;
+  const rowsHtml=A.rows.map(r=>{
+    cum+=r.count;
+    return `<tr><td>${ord(r.a)}</td><td>${r.count}</td>`+
+      `<td class="barcell"><div class="bar" style="width:${r.count/maxC*100}%"></div></td>`+
+      `<td>${pct(r.count)}</td><td>${pct(cum)}</td><td>${r.maxRun}</td>`+
+      `<td class="${r.run?'now':''}">${r.run||''}</td></tr>`;
+  }).join('');
+  const f=A.four;
+  const sumHtml=`<tr class="sum"><td>4th or more</td><td>${f.count}</td>`+
+    `<td class="barcell"><div class="bar" style="width:${f.count/maxC*100}%;background:var(--red)"></div></td>`+
+    `<td>${pct(f.count)}</td><td></td><td>${f.maxRun}</td><td class="${f.run?'now':''}">${f.run||''}</td></tr>`;
+  document.getElementById('attBody').innerHTML=rowsHtml+sumHtml;
+
+  document.getElementById('openRun').textContent=st.lossRun
+    ? `Open loss run: ${st.lossRun} — the next win counts as the ${ord(st.lossRun+1)} attempt. Wins logged: ${A.n}.`
+    : `No open loss run — the next bet is a 1st attempt. Wins logged: ${A.n}.`;
+
+  save();
+}
+
+// One row per hand across all shoes: observe / free / bet / tie, with bet result and progression.
+function exportCSV(){
+  const st=replay();
+  const head='shoe,column,hand,outcome,role,bet_side,result,attempt,units,net_units,stake,net_pl';
+  const lines=st.log.map(r=>{
+    const stake=r[8]===''?'':(r[8]*base).toFixed(2);
+    return [...r,stake,(r[9]*base).toFixed(2)].join(',');
+  });
+  const csv=[head,...lines].join('\n');
+  try{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a.download='baccarat-4x4-hands-'+new Date().toISOString().slice(0,10)+'.csv';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  }catch(e){}
+}
+
+load();
+render();
+</script>
+</body>
+</html>
